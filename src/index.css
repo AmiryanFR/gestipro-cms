@@ -991,3 +991,131 @@ body.editing-active .edit-control {
   border-bottom-color: var(--color-amber);
   background: rgba(245, 158, 11, 0.05);
 }
+
+/* ==========================================================================
+   RESPONSIVE MOBILE STYLES (MAX-WIDTH: 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .nav-container {
+    flex-direction: column;
+    gap: 12px;
+    padding: 1rem;
+    align-items: center;
+  }
+  
+  .logo {
+    font-size: 1.35rem;
+  }
+
+  .nav-links {
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding: 4px 2px 8px 2px;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+
+  .nav-item {
+    flex-shrink: 0;
+  }
+
+  .nav-btn {
+    padding: 6px 12px;
+    font-size: 0.88rem;
+  }
+
+  .main-content {
+    padding: 1.5rem 1rem;
+  }
+
+  .glass-panel {
+    padding: 1.5rem;
+    border-radius: var(--radius-md);
+  }
+
+  h1 {
+    font-size: 1.85rem;
+  }
+
+  h2 {
+    font-size: 1.4rem;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  .stat-card {
+    padding: 1rem;
+  }
+
+  .stat-number {
+    font-size: 2rem;
+  }
+
+  .client-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .order-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 1rem;
+  }
+
+  .order-details-meta {
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 10px;
+    gap: 8px;
+  }
+
+  .orders-header-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .gallery-container {
+    height: 260px;
+  }
+
+  .specs-panel {
+    gap: 1rem;
+  }
+
+  .admin-card {
+    padding: 1rem;
+  }
+
+  /* Force single columns on inputs inside grids on mobile */
+  .admin-card > div,
+  .admin-card form > div {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+
+  .fab-toggle-edit {
+    bottom: 1.25rem;
+    right: 1.25rem;
+    width: 50px;
+    height: 50px;
+  }
+
+  .fab-toggle-edit svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+

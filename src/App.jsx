@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Edit, Eye, Plus, Trash2, ChevronLeft, ChevronRight, ArrowLeft, 
-  Building2, Briefcase, Calendar, DollarSign, MapPin, User, 
+  Building2, Briefcase, Calendar, Scissors, MapPin, User, 
   Image as ImageIcon, Home, FileText, Check, X, AlertTriangle 
 } from 'lucide-react';
 import { initialMenuItems, initialCustomPages, initialClients } from './initialData';
 
 const STOCK_IMAGES = [
-  { url: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80', label: 'Chantier Construction' },
-  { url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80', label: 'Architecture Moderne' },
-  { url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80', label: 'Infrastructure Tech' },
-  { url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80', label: 'Interface logicielle' },
-  { url: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80', label: 'Design Restaurant' },
-  { url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80', label: 'Bureaux d\'Entreprise' },
-  { url: 'https://images.unsplash.com/photo-1498804103079-a6351b050096?auto=format&fit=crop&w=1200&q=80', label: 'Choix de Matériaux' },
-  { url: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=80', label: 'Panneaux Solaires' }
+  { url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80', label: 'Collier Or et Diamant' },
+  { url: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=80', label: 'Buste de présentation' },
+  { url: 'https://images.unsplash.com/photo-1635767798638-3e25273a8236?auto=format&fit=crop&w=1200&q=80', label: 'Boucles d\'Oreilles' },
+  { url: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1200&q=80', label: 'Bracelet Turquoise' },
+  { url: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=1200&q=80', label: 'Bracelet martelé' },
+  { url: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=1200&q=80', label: 'Bague sertie' },
+  { url: 'https://images.unsplash.com/photo-1588444839799-eb6cd27e38b2?auto=format&fit=crop&w=1200&q=80', label: 'Saphir taillé' },
+  { url: 'https://images.unsplash.com/photo-1596944924616-7b38e7cfac36?auto=format&fit=crop&w=1200&q=80', label: 'Atelier de création' }
 ];
 
 function App() {
@@ -52,11 +52,11 @@ function App() {
 
   const [showAddOrderForm, setShowAddOrderForm] = useState(false);
   const [newOrderTitle, setNewOrderTitle] = useState('');
-  const [newOrderBudget, setNewOrderBudget] = useState('');
-  const [newOrderDate, setNewOrderDate] = useState(new Date().toISOString().split('T')[0]);
-  const [newOrderManager, setNewOrderManager] = useState('');
-  const [newOrderAddress, setNewOrderAddress] = useState('');
-  const [newOrderDescription, setNewOrderDescription] = useState('');
+  const [newOrderBudget, setNewOrderBudget] = useState(''); // Serves as 'Matériaux'
+  const [newOrderDate, setNewOrderDate] = useState(new Date().toISOString().split('T')[0]); // Serves as 'Date de création'
+  const [newOrderManager, setNewOrderManager] = useState(''); // Serves as 'Temps de travail'
+  const [newOrderAddress, setNewOrderAddress] = useState(''); // Serves as 'Taille/Dimensions'
+  const [newOrderDescription, setNewOrderDescription] = useState(''); // Serves as 'Instructions de fabrication'
 
   const [showAddImageForm, setShowAddImageForm] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState('');
@@ -90,11 +90,10 @@ function App() {
 
   // Dynamic statistics calculations
   const totalClientsCount = clients.length;
-  const totalOrdersCount = clients.reduce((sum, c) => sum + (c.orders?.length || 0), 0);
-  const totalBudgetSum = clients.reduce((sum, c) => {
+  const totalModelsCount = clients.reduce((sum, c) => sum + (c.orders?.length || 0), 0);
+  const totalImagesCount = clients.reduce((sum, c) => {
     return sum + (c.orders?.reduce((orderSum, o) => {
-      const parsed = parseFloat(o.budget.toString().replace(/[^0-9.]/g, '')) || 0;
-      return orderSum + parsed;
+      return orderSum + (o.images?.length || 0);
     }, 0) || 0);
   }, 0);
 
@@ -177,7 +176,7 @@ function App() {
 
   const handleDeleteClient = (clientId, e) => {
     e.stopPropagation(); // Prevent entering the client view
-    if (confirm('Voulez-vous vraiment supprimer ce client et toutes ses commandes ?')) {
+    if (confirm('Voulez-vous vraiment supprimer ce client/boutique et tous ses modèles ?')) {
       setClients(prev => prev.filter(c => c.id !== clientId));
       if (selectedClientId === clientId) {
         setSelectedClientId(null);
@@ -187,21 +186,21 @@ function App() {
   };
 
   // ----------------------------------------------------
-  // ORDER OPERATIONS (EDIT MODE)
+  // MODEL OPERATIONS (EDIT MODE)
   // ----------------------------------------------------
   const handleAddOrder = (e) => {
     e.preventDefault();
     if (!newOrderTitle.trim()) return;
 
     const newOrder = {
-      id: `o_${Date.now()}`,
+      id: `m_${Date.now()}`,
       title: newOrderTitle,
       date: newOrderDate,
-      status: 'En cours',
-      budget: newOrderBudget || '0 €',
-      manager: newOrderManager || 'Non assigné',
-      address: newOrderAddress || 'Non spécifiée',
-      description: newOrderDescription || 'Aucune description fournie.',
+      status: 'Terminé',
+      budget: newOrderBudget || 'Non spécifiés', // Materials
+      manager: newOrderManager || 'Non spécifié', // Work time
+      address: newOrderAddress || 'Non spécifiée', // Dimensions
+      description: newOrderDescription || 'Aucune consigne de fabrication enregistrée.',
       images: []
     };
 
@@ -238,7 +237,7 @@ function App() {
 
   const handleDeleteOrder = (orderId, e) => {
     e.stopPropagation();
-    if (confirm('Voulez-vous vraiment supprimer cette commande ?')) {
+    if (confirm('Voulez-vous vraiment supprimer ce modèle de bijou ?')) {
       setClients(prev => prev.map(c => {
         if (c.id === selectedClientId) {
           return {
@@ -263,7 +262,7 @@ function App() {
 
     const newImage = {
       url: newImageUrl,
-      caption: newImageCaption || 'Image de projet'
+      caption: newImageCaption || 'Photo de référence'
     };
 
     setClients(prev => prev.map(c => {
@@ -292,7 +291,7 @@ function App() {
   };
 
   const handleDeleteImage = (index) => {
-    if (confirm('Voulez-vous supprimer cette image ?')) {
+    if (confirm('Voulez-vous supprimer cette photo ?')) {
       setClients(prev => prev.map(c => {
         if (c.id === selectedClientId) {
           return {
@@ -350,7 +349,7 @@ function App() {
       {/* Top Banner when in Edit Mode */}
       {isEditMode && (
         <div className="edit-banner">
-          <AlertTriangle size={16} /> Mode Édition Actif — Cliquez sur les textes et boutons pour modifier le site en direct
+          <AlertTriangle size={16} /> Mode Édition Actif — Cliquez sur les textes et boutons pour modifier le journal de bijouterie
         </div>
       )}
 
@@ -359,12 +358,12 @@ function App() {
         <div className="nav-container">
           <div className="logo" onClick={() => { setCurrentPage('home'); setSelectedClientId(null); setSelectedOrderId(null); }} style={{ cursor: 'pointer' }}>
             <Building2 size={24} style={{ stroke: 'url(#logo-grad)' }} />
-            GestiPro
+            Carnet Bijoux
             {/* SVG Gradient definition for logo */}
             <svg width="0" height="0" style={{ position: 'absolute' }}>
               <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#3b82f6" />
-                <stop offset="100%" stopColor="#8b5cf6" />
+                <stop offset="0%" stopColor="#d97706" />
+                <stop offset="100%" stopColor="#f59e0b" />
               </linearGradient>
             </svg>
           </div>
@@ -426,7 +425,7 @@ function App() {
       <main className="main-content">
         
         {/* ==========================================================================
-           PAGE 1: HOME PAGE
+           PAGE 1: HOME PAGE (JOURNAL DASHBOARD)
            ========================================================================== */}
         {currentPage === 'home' && (
           <div className="glass-panel" style={{ animationDelay: '0.1s' }}>
@@ -435,44 +434,44 @@ function App() {
                 {isEditMode ? (
                   <input 
                     type="text" 
-                    value={customPages.home_title_raw?.title || "Pilotez vos Projets & Commandes"} 
+                    value={customPages.home_title_raw?.title || "Journal de Fabrication Bijouterie"} 
                     onChange={(e) => handleUpdateCustomPage('home_title_raw', 'title', e.target.value)}
                     className="inline-input"
                     style={{ textAlign: 'center', fontSize: '2.5rem', fontWeight: 800 }}
                   />
                 ) : (
-                  customPages.home_title_raw?.title || "Pilotez vos Projets & Commandes"
+                  customPages.home_title_raw?.title || "Journal de Fabrication Bijouterie"
                 )}
               </h1>
               <p className="hero-subtitle">
                 {isEditMode ? (
                   <textarea 
-                    value={customPages.home_subtitle_raw?.content || "Une interface transparente de suivi de vos chantiers, de vos infrastructures informatiques et de vos projets d'aménagement."} 
+                    value={customPages.home_subtitle_raw?.content || "Archive technique des modèles de bijoux réalisés. Consultez les fiches de montage, matériaux et photos de référence pour les reproduire fidèlement."} 
                     onChange={(e) => handleUpdateCustomPage('home_subtitle_raw', 'content', e.target.value)}
                     className="form-textarea"
                     style={{ textAlign: 'center', background: 'transparent', border: '1px dashed var(--color-amber)', color: 'var(--text-secondary)' }}
                   />
                 ) : (
-                  customPages.home_subtitle_raw?.content || "Une interface transparente de suivi de vos chantiers, de vos infrastructures informatiques et de vos projets d'aménagement."
+                  customPages.home_subtitle_raw?.content || "Archive technique des modèles de bijoux réalisés. Consultez les fiches de montage, matériaux et photos de référence pour les reproduire fidèlement."
                 )}
               </p>
               
               <button className="btn btn-primary" onClick={() => { setCurrentPage('clients'); setSelectedClientId(null); }}>
-                Consulter les Espace Clients
+                Accéder au Journal des Modèles
               </button>
 
               <div className="stats-grid">
                 <div className="stat-card">
                   <div className="stat-number">{totalClientsCount}</div>
-                  <div className="stat-label">Clients Actifs</div>
+                  <div className="stat-label">Clients / Boutiques</div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-number">{totalOrdersCount}</div>
-                  <div className="stat-label">Commandes Suivies</div>
+                  <div className="stat-number">{totalModelsCount}</div>
+                  <div className="stat-label">Modèles Enregistrés</div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-number">{totalBudgetSum.toLocaleString('fr-FR')} €</div>
-                  <div className="stat-label">Volume Financier</div>
+                  <div className="stat-number">{totalImagesCount}</div>
+                  <div className="stat-label">Photos Références</div>
                 </div>
               </div>
             </div>
@@ -480,7 +479,7 @@ function App() {
         )}
 
         {/* ==========================================================================
-           PAGE 2: CLIENTS & ORDERS FLOW
+           PAGE 2: CLIENTS & MODELS FLOW
            ========================================================================== */}
         {currentPage === 'clients' && (
           <div>
@@ -489,12 +488,12 @@ function App() {
               <div className="glass-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                   <div>
-                    <h2>Portefeuille Clientèle</h2>
-                    <p>Sélectionnez un organisme pour afficher ses commandes et le détail de ses projets.</p>
+                    <h2>Registre des Clients & Boutiques</h2>
+                    <p>Sélectionnez un client ou une boutique pour afficher son catalogue de modèles archivés.</p>
                   </div>
                   {isEditMode && (
                     <button className="btn btn-primary" onClick={() => setShowAddClientForm(!showAddClientForm)}>
-                      <Plus size={16} /> Ajouter un Client
+                      <Plus size={16} /> Ajouter une Boutique / Client
                     </button>
                   )}
                 </div>
@@ -502,13 +501,13 @@ function App() {
                 {/* Form to add client */}
                 {isEditMode && showAddClientForm && (
                   <form onSubmit={handleAddClient} className="admin-card">
-                    <div className="admin-title"><Building2 size={18} /> Nouveau Client</div>
+                    <div className="admin-title"><Building2 size={18} /> Nouveau Destinataire</div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                       <div className="form-group">
-                        <label className="form-label">Nom de l'entreprise</label>
+                        <label className="form-label">Nom de la boutique ou du client</label>
                         <input 
                           type="text" 
-                          placeholder="Ex: Nexus Technologies" 
+                          placeholder="Ex: Boutique Élégance" 
                           value={newClientName} 
                           onChange={(e) => setNewClientName(e.target.value)}
                           className="form-input" 
@@ -516,10 +515,10 @@ function App() {
                         />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Secteur d'activité</label>
+                        <label className="form-label">Type / Gamme</label>
                         <input 
                           type="text" 
-                          placeholder="Ex: Solutions Cloud" 
+                          placeholder="Ex: Bijouterie Fine" 
                           value={newClientSector} 
                           onChange={(e) => setNewClientSector(e.target.value)}
                           className="form-input" 
@@ -528,7 +527,7 @@ function App() {
                     </div>
                     <div className="form-actions">
                       <button type="button" className="btn btn-secondary" onClick={() => setShowAddClientForm(false)}>Annuler</button>
-                      <button type="submit" className="btn btn-primary">Créer le Client</button>
+                      <button type="submit" className="btn btn-primary">Créer l'Entrée</button>
                     </div>
                   </form>
                 )}
@@ -550,7 +549,7 @@ function App() {
                           <button 
                             className="btn-icon btn-icon-danger"
                             onClick={(e) => handleDeleteClient(client.id, e)}
-                            title="Supprimer le client"
+                            title="Supprimer la boutique"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -558,7 +557,7 @@ function App() {
                       )}
 
                       <div className="client-header">
-                        <div className={`client-avatar bg-gradient-to-br ${client.iconColor || 'from-indigo-500 to-purple-500'}`}>
+                        <div className={`client-avatar bg-gradient-to-br ${client.iconColor || 'from-amber-500 to-yellow-500'}`} style={{ background: 'linear-gradient(135deg, #d97706, #fbbf24)' }}>
                           {client.name.charAt(0)}
                         </div>
                         <div className="client-info">
@@ -589,8 +588,8 @@ function App() {
                       </div>
 
                       <div className="client-meta">
-                        <span className="client-badge">
-                          {(client.orders || []).length} Commande{(client.orders || []).length > 1 ? 's' : ''}
+                        <span className="client-badge" style={{ color: '#fbbf24', background: 'rgba(217, 119, 6, 0.1)', borderColor: 'rgba(217, 119, 6, 0.2)' }}>
+                          {(client.orders || []).length} Modèle{(client.orders || []).length > 1 ? 's' : ''}
                         </span>
                         <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Ouvrir →</span>
                       </div>
@@ -600,7 +599,7 @@ function App() {
               </div>
             )}
 
-            {/* View Client's Orders List */}
+            {/* View Client's Models List */}
             {selectedClientId !== null && selectedOrderId === null && (
               <div className="glass-panel">
                 <span className="back-link" onClick={() => setSelectedClientId(null)}>
@@ -610,26 +609,26 @@ function App() {
                 <div className="orders-header-card">
                   <div>
                     <h2>{activeClient?.name}</h2>
-                    <p style={{ margin: 0 }}>Secteur d'activité : <strong>{activeClient?.sector}</strong></p>
+                    <p style={{ margin: 0 }}>Gamme : <strong>{activeClient?.sector}</strong></p>
                   </div>
                   {isEditMode && (
                     <button className="btn btn-primary" onClick={() => setShowAddOrderForm(!showAddOrderForm)}>
-                      <Plus size={16} /> Nouvelle Commande
+                      <Plus size={16} /> Ajouter un Modèle
                     </button>
                   )}
                 </div>
 
-                {/* Form to add new order */}
+                {/* Form to add new model */}
                 {isEditMode && showAddOrderForm && (
                   <form onSubmit={handleAddOrder} className="admin-card" style={{ marginBottom: '2rem' }}>
-                    <div className="admin-title"><Briefcase size={18} /> Nouvelle Commande pour {activeClient?.name}</div>
+                    <div className="admin-title"><Briefcase size={18} /> Archiver un Nouveau Modèle pour {activeClient?.name}</div>
                     
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                       <div className="form-group">
-                        <label className="form-label">Titre du projet / commande</label>
+                        <label className="form-label">Nom du Modèle / Bijou</label>
                         <input 
                           type="text" 
-                          placeholder="Ex: Construction de la terrasse" 
+                          placeholder="Ex: Collier Goutte de Rosée" 
                           value={newOrderTitle} 
                           onChange={(e) => setNewOrderTitle(e.target.value)}
                           className="form-input" 
@@ -637,10 +636,10 @@ function App() {
                         />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Budget (€)</label>
+                        <label className="form-label">Matériaux utilisés (ex: Or, Argent, Cabochon, Perles)</label>
                         <input 
                           type="text" 
-                          placeholder="Ex: 45 000 €" 
+                          placeholder="Ex: Or jaune 18k, Diamant poire 0.5ct" 
                           value={newOrderBudget} 
                           onChange={(e) => setNewOrderBudget(e.target.value)}
                           className="form-input" 
@@ -650,7 +649,7 @@ function App() {
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                       <div className="form-group">
-                        <label className="form-label">Date</label>
+                        <label className="form-label">Date de Création</label>
                         <input 
                           type="date" 
                           value={newOrderDate} 
@@ -659,20 +658,20 @@ function App() {
                         />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Chef de projet</label>
+                        <label className="form-label">Temps de fabrication (ex: 3 heures)</label>
                         <input 
                           type="text" 
-                          placeholder="Ex: Marc Lavoine" 
+                          placeholder="Ex: 5 heures" 
                           value={newOrderManager} 
                           onChange={(e) => setNewOrderManager(e.target.value)}
                           className="form-input" 
                         />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Adresse de réalisation</label>
+                        <label className="form-label">Dimensions / Taille (ex: 42 cm, Taille 54)</label>
                         <input 
                           type="text" 
-                          placeholder="Ex: Paris" 
+                          placeholder="Ex: 42 cm" 
                           value={newOrderAddress} 
                           onChange={(e) => setNewOrderAddress(e.target.value)}
                           className="form-input" 
@@ -681,10 +680,10 @@ function App() {
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label">Description détaillée du projet</label>
+                      <label className="form-label">Consignes de montage & Notes techniques</label>
                       <textarea 
-                        rows="3" 
-                        placeholder="Détails du cahier des charges..." 
+                        rows="4" 
+                        placeholder="Détaillez ici les étapes de soudure, d'assemblage ou de sertissage..." 
                         value={newOrderDescription} 
                         onChange={(e) => setNewOrderDescription(e.target.value)}
                         className="form-textarea"
@@ -693,16 +692,16 @@ function App() {
 
                     <div className="form-actions">
                       <button type="button" className="btn btn-secondary" onClick={() => setShowAddOrderForm(false)}>Annuler</button>
-                      <button type="submit" className="btn btn-primary">Créer la Commande</button>
+                      <button type="submit" className="btn btn-primary">Enregistrer le Modèle</button>
                     </div>
                   </form>
                 )}
 
-                {/* Orders List */}
+                {/* Models List */}
                 <div className="orders-list">
                   {(!activeClient?.orders || activeClient.orders.length === 0) ? (
                     <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--text-muted)' }}>
-                      Aucune commande enregistrée pour ce client.
+                      Aucun modèle archivé pour ce client.
                     </div>
                   ) : (
                     activeClient.orders.map(order => (
@@ -714,7 +713,7 @@ function App() {
                           setActiveImageIndex(0);
                         }}
                       >
-                        <div className="order-main-info">
+                        <div className="order-main-info" style={{ flex: 1 }}>
                           {isEditMode ? (
                             <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                               <input 
@@ -725,17 +724,18 @@ function App() {
                                 style={{ fontWeight: 600, fontSize: '1.05rem', width: '300px' }}
                               />
                               <input 
-                                type="date" 
-                                value={order.date} 
-                                onChange={(e) => handleUpdateOrder(order.id, 'date', e.target.value)}
+                                type="text" 
+                                value={order.budget} 
+                                onChange={(e) => handleUpdateOrder(order.id, 'budget', e.target.value)}
                                 className="inline-input"
-                                style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', width: '120px' }}
+                                style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', width: '300px' }}
+                                placeholder="Matériaux"
                               />
                             </div>
                           ) : (
                             <>
                               <h3>{order.title}</h3>
-                              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Créé le {order.date}</span>
+                              <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>Matériaux : {order.budget}</span>
                             </>
                           )}
                         </div>
@@ -743,38 +743,25 @@ function App() {
                         <div className="order-details-meta" onClick={e => e.stopPropagation()}>
                           {isEditMode ? (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                              <select 
-                                value={order.status} 
-                                onChange={(e) => handleUpdateOrder(order.id, 'status', e.target.value)}
-                                className="form-select"
-                                style={{ width: '130px', padding: '4px 8px', fontSize: '0.85rem' }}
-                              >
-                                <option value="En attente">En attente</option>
-                                <option value="En cours">En cours</option>
-                                <option value="Terminé">Terminé</option>
-                              </select>
                               <input 
-                                type="text" 
-                                value={order.budget} 
-                                onChange={(e) => handleUpdateOrder(order.id, 'budget', e.target.value)}
+                                type="date" 
+                                value={order.date} 
+                                onChange={(e) => handleUpdateOrder(order.id, 'date', e.target.value)}
                                 className="inline-input"
-                                style={{ width: '100px', textAlign: 'right', fontWeight: 'bold' }}
+                                style={{ width: '130px' }}
                               />
                               <button 
                                 className="btn-icon btn-icon-danger"
                                 onClick={(e) => handleDeleteOrder(order.id, e)}
-                                title="Supprimer la commande"
+                                title="Supprimer le modèle"
                               >
                                 <Trash2 size={14} />
                               </button>
                             </div>
                           ) : (
                             <>
-                              <span className={`status-badge ${order.status.toLowerCase().replace(' ', '-')}`}>
-                                {order.status}
-                              </span>
-                              <span className="order-budget">{order.budget}</span>
-                              <span style={{ color: 'var(--text-muted)' }}>→</span>
+                              <span className="order-date">Date : {order.date}</span>
+                              <span style={{ color: 'var(--text-muted)' }}>Ouvrir →</span>
                             </>
                           )}
                         </div>
@@ -785,11 +772,11 @@ function App() {
               </div>
             )}
 
-            {/* View Specific Order Detail */}
+            {/* View Specific Model Detail */}
             {selectedClientId !== null && selectedOrderId !== null && activeOrder && (
               <div className="glass-panel">
                 <span className="back-link" onClick={() => setSelectedOrderId(null)}>
-                  <ArrowLeft size={16} /> Retour à la liste des commandes de {activeClient?.name}
+                  <ArrowLeft size={16} /> Retour au catalogue de {activeClient?.name}
                 </span>
 
                 <div className="orders-header-card" style={{ marginBottom: '1.5rem' }}>
@@ -807,25 +794,7 @@ function App() {
                         activeOrder.title
                       )}
                     </h2>
-                    <p style={{ margin: 0 }}>Code Commande : <strong>#{activeOrder.id}</strong></p>
-                  </div>
-                  <div>
-                    {isEditMode ? (
-                      <select 
-                        value={activeOrder.status} 
-                        onChange={(e) => handleUpdateOrder(activeOrder.id, 'status', e.target.value)}
-                        className="form-select"
-                        style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', fontWeight: 600 }}
-                      >
-                        <option value="En attente">En attente</option>
-                        <option value="En cours">En cours</option>
-                        <option value="Terminé">Terminé</option>
-                      </select>
-                    ) : (
-                      <span className={`status-badge ${activeOrder.status.toLowerCase().replace(' ', '-')}`} style={{ fontSize: '0.95rem', padding: '8px 16px', borderRadius: '8px' }}>
-                        {activeOrder.status}
-                      </span>
-                    )}
+                    <p style={{ margin: 0 }}>Référence Modèle : <strong>#{activeOrder.id}</strong></p>
                   </div>
                 </div>
 
@@ -839,7 +808,7 @@ function App() {
                         <div className="gallery-add-overlay">
                           <div className="gallery-add-box">
                             <div className="admin-title" style={{ justifyContent: 'space-between' }}>
-                              <span><ImageIcon size={16} /> Ajouter une photo</span>
+                              <span><ImageIcon size={16} /> Ajouter une photo de référence</span>
                               <button type="button" onClick={() => setShowAddImageForm(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#fff' }}>
                                 <X size={16} />
                               </button>
@@ -847,7 +816,7 @@ function App() {
                             
                             {/* Stock Photo quick selectors */}
                             <div style={{ marginBottom: '1rem' }}>
-                              <label className="form-label" style={{ marginBottom: '8px' }}>Sélection rapide d'image premium :</label>
+                              <label className="form-label" style={{ marginBottom: '8px' }}>Sélection rapide d'image bijoux :</label>
                               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
                                 {STOCK_IMAGES.map((img, idx) => (
                                   <button
@@ -878,7 +847,7 @@ function App() {
                                 <label className="form-label">Ou saisir une URL d'image personnalisée</label>
                                 <input 
                                   type="url" 
-                                  placeholder="https://ex.com/image.jpg" 
+                                  placeholder="https://ex.com/bijou.jpg" 
                                   value={newImageUrl} 
                                   onChange={(e) => setNewImageUrl(e.target.value)}
                                   className="form-input" 
@@ -886,10 +855,10 @@ function App() {
                                 />
                               </div>
                               <div className="form-group">
-                                <label className="form-label">Légende / Texte alternatif</label>
+                                <label className="form-label">Légende / Note d'angle</label>
                                 <input 
                                   type="text" 
-                                  placeholder="Ex: Façade du bâtiment" 
+                                  placeholder="Ex: Détail du fermoir" 
                                   value={newImageCaption} 
                                   onChange={(e) => setNewImageCaption(e.target.value)}
                                   className="form-input" 
@@ -925,10 +894,10 @@ function App() {
                             <h3>Aucune photo associée</h3>
                             {isEditMode ? (
                               <button className="btn btn-secondary" style={{ marginTop: '10px' }} onClick={() => setShowAddImageForm(true)}>
-                                <Plus size={14} /> Ajouter une image
+                                <Plus size={14} /> Ajouter une photo
                               </button>
                             ) : (
-                              <p style={{ margin: 0 }}>Aucune illustration n'est disponible pour ce projet actuellement.</p>
+                              <p style={{ margin: 0 }}>Aucune illustration n'est disponible pour ce modèle actuellement.</p>
                             )}
                           </div>
                         </div>
@@ -1000,22 +969,21 @@ function App() {
                   {/* RIGHT COLUMN: Specifications & Description */}
                   <div className="specs-panel">
                     <div className="glass-panel" style={{ padding: '1.5rem', background: 'rgba(11, 15, 25, 0.4)' }}>
-                      <h3 style={{ marginBottom: '1.2rem', borderBottom: '1px solid var(--border-glass)', paddingBottom: '0.6rem', color: 'var(--color-indigo)' }}>
-                        Fiche Technique
+                      <h3 style={{ marginBottom: '1.2rem', borderBottom: '1px solid var(--border-glass)', paddingBottom: '0.6rem', color: '#fbbf24' }}>
+                        Fiche Technique Bijou
                       </h3>
 
-                      <div className="spec-item">
+                      <div className="spec-item" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
                         <span className="spec-label">
-                          <DollarSign size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Budget total
+                          <Scissors size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Métaux & Gemmes
                         </span>
-                        <span className="spec-val">
+                        <span className="spec-val" style={{ width: '100%', textAlign: 'left', fontWeight: 'bold' }}>
                           {isEditMode ? (
                             <input 
                               type="text" 
                               value={activeOrder.budget} 
                               onChange={(e) => handleUpdateOrder(activeOrder.id, 'budget', e.target.value)}
                               className="inline-input"
-                              style={{ width: '120px', textAlign: 'right', fontWeight: 'bold' }}
                             />
                           ) : (
                             activeOrder.budget
@@ -1025,7 +993,7 @@ function App() {
 
                       <div className="spec-item">
                         <span className="spec-label">
-                          <Calendar size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Date limite / livraison
+                          <Calendar size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Date d'archivage
                         </span>
                         <span className="spec-val">
                           {isEditMode ? (
@@ -1044,7 +1012,7 @@ function App() {
 
                       <div className="spec-item">
                         <span className="spec-label">
-                          <User size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Responsable projet
+                          <User size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Temps de fabrication
                         </span>
                         <span className="spec-val">
                           {isEditMode ? (
@@ -1063,7 +1031,7 @@ function App() {
 
                       <div className="spec-item" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
                         <span className="spec-label">
-                          <MapPin size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Adresse d'exécution
+                          <MapPin size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Taille & Dimensions
                         </span>
                         <span className="spec-val" style={{ width: '100%', textAlign: 'left' }}>
                           {isEditMode ? (
@@ -1080,9 +1048,9 @@ function App() {
                       </div>
                     </div>
 
-                    {/* Description section */}
+                    {/* Description / Fabrication steps section */}
                     <div className="glass-panel" style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                      <h3 style={{ marginBottom: '1rem', color: 'var(--color-indigo)' }}>Description du Projet</h3>
+                      <h3 style={{ marginBottom: '1rem', color: '#fbbf24' }}>Instructions de Montage & Notes Techniques</h3>
                       {isEditMode ? (
                         <textarea 
                           rows="8" 
@@ -1153,6 +1121,7 @@ function App() {
         className={`fab-toggle-edit ${isEditMode ? 'active' : ''}`}
         onClick={() => setIsEditMode(!isEditMode)}
         title={isEditMode ? "Quitter le mode édition" : "Passer au mode édition"}
+        style={{ color: '#fbbf24', borderColor: 'rgba(217,119,6,0.3)' }}
       >
         {isEditMode ? <Eye size={24} /> : <Edit size={24} />}
       </button>
