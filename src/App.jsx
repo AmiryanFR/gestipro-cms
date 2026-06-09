@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Edit, Eye, Plus, Trash2, ChevronLeft, ChevronRight, ArrowLeft, 
-  Building2, Briefcase, Calendar, Scissors, MapPin, User, 
+  Edit, Eye, Plus, Trash2, ArrowLeft, 
+  Building2, Briefcase, Calendar, 
   Image as ImageIcon, Home, FileText, Check, X, AlertTriangle 
 } from 'lucide-react';
 import { initialMenuItems, initialCustomPages, initialClients } from './initialData';
@@ -42,8 +42,8 @@ function App() {
   const [selectedClientId, setSelectedClientId] = useState(null);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   
-  // Carousel active image index
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  // Lightbox modal state
+  const [lightboxImage, setLightboxImage] = useState(null);
 
   // Form states (Admin)
   const [showAddClientForm, setShowAddClientForm] = useState(false);
@@ -52,11 +52,8 @@ function App() {
 
   const [showAddOrderForm, setShowAddOrderForm] = useState(false);
   const [newOrderTitle, setNewOrderTitle] = useState('');
-  const [newOrderBudget, setNewOrderBudget] = useState(''); // Serves as 'Matériaux'
-  const [newOrderDate, setNewOrderDate] = useState(new Date().toISOString().split('T')[0]); // Serves as 'Date de création'
-  const [newOrderManager, setNewOrderManager] = useState(''); // Serves as 'Temps de travail'
-  const [newOrderAddress, setNewOrderAddress] = useState(''); // Serves as 'Taille/Dimensions'
-  const [newOrderDescription, setNewOrderDescription] = useState(''); // Serves as 'Instructions de fabrication'
+  const [newOrderDate, setNewOrderDate] = useState(new Date().toISOString().split('T')[0]);
+  const [newOrderDescription, setNewOrderDescription] = useState('');
 
   const [showAddImageForm, setShowAddImageForm] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState('');
@@ -84,7 +81,7 @@ function App() {
     }
   }, [isEditMode]);
 
-  // Helpers to retrieve currently selected client & order
+  // Helpers to retrieve currently selected client & order (model)
   const activeClient = clients.find(c => c.id === selectedClientId);
   const activeOrder = activeClient?.orders?.find(o => o.id === selectedOrderId);
 
@@ -159,7 +156,7 @@ function App() {
     const newClient = {
       id: `c_${Date.now()}`,
       name: newClientName,
-      sector: newClientSector || 'Secteur non défini',
+      sector: newClientSector || 'Gamme standard',
       iconColor: randomColor,
       orders: []
     };
@@ -196,10 +193,6 @@ function App() {
       id: `m_${Date.now()}`,
       title: newOrderTitle,
       date: newOrderDate,
-      status: 'Terminé',
-      budget: newOrderBudget || 'Non spécifiés', // Materials
-      manager: newOrderManager || 'Non spécifié', // Work time
-      address: newOrderAddress || 'Non spécifiée', // Dimensions
       description: newOrderDescription || 'Aucune consigne de fabrication enregistrée.',
       images: []
     };
@@ -215,10 +208,7 @@ function App() {
     }));
 
     setNewOrderTitle('');
-    setNewOrderBudget('');
     setNewOrderDate(new Date().toISOString().split('T')[0]);
-    setNewOrderManager('');
-    setNewOrderAddress('');
     setNewOrderDescription('');
     setShowAddOrderForm(false);
   };
@@ -254,15 +244,17 @@ function App() {
   };
 
   // ----------------------------------------------------
-  // IMAGES OPERATIONS (EDIT MODE)
+  // IMAGES OPERATIONS (EDIT & LOCAL UPLOAD)
   // ----------------------------------------------------
-  const handleAddImage = (e) => {
-    if (e) e.preventDefault();
-    if (!newImageUrl.trim()) return;
+  const handleAddImage = (urlInput, captionInput) => {
+    const targetUrl = urlInput || newImageUrl;
+    const targetCaption = captionInput || newImageCaption;
+    
+    if (!targetUrl.trim()) return;
 
     const newImage = {
-      url: newImageUrl,
-      caption: newImageCaption || 'Photo de référence'
+      url: targetUrl,
+      caption: targetCaption || 'Photo de référence'
     };
 
     setClients(prev => prev.map(c => {
@@ -271,8 +263,7 @@ function App() {
           ...c,
           orders: c.orders.map(o => {
             if (o.id === selectedOrderId) {
-              const updatedImages = [...(o.images || []), newImage];
-              return { ...o, images: updatedImages };
+              return { ...o, images: [...(o.images || []), newImage] };
             }
             return o;
           })
@@ -284,10 +275,18 @@ function App() {
     setNewImageUrl('');
     setNewImageCaption('');
     setShowAddImageForm(false);
-    
-    // Auto shift index to the new image
-    const currentLength = activeOrder?.images?.length || 0;
-    setActiveImageIndex(currentLength);
+  };
+
+  const handleLocalImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      // FileReader result holds the Base64 Data URL
+      handleAddImage(reader.result, file.name.split('.')[0]);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleDeleteImage = (index) => {
@@ -308,7 +307,6 @@ function App() {
         }
         return c;
       }));
-      setActiveImageIndex(prev => Math.max(0, prev - 1));
     }
   };
 
@@ -349,7 +347,7 @@ function App() {
       {/* Top Banner when in Edit Mode */}
       {isEditMode && (
         <div className="edit-banner">
-          <AlertTriangle size={16} /> Mode Édition Actif — Cliquez sur les textes et boutons pour modifier le journal de bijouterie
+          <AlertTriangle size={16} /> Mode Édition Actif — Provence Fonderie
         </div>
       )}
 
@@ -358,12 +356,12 @@ function App() {
         <div className="nav-container">
           <div className="logo" onClick={() => { setCurrentPage('home'); setSelectedClientId(null); setSelectedOrderId(null); }} style={{ cursor: 'pointer' }}>
             <Building2 size={24} style={{ stroke: 'url(#logo-grad)' }} />
-            Carnet Bijoux
+            Provence Fonderie
             {/* SVG Gradient definition for logo */}
             <svg width="0" height="0" style={{ position: 'absolute' }}>
               <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#d97706" />
-                <stop offset="100%" stopColor="#f59e0b" />
+                <stop offset="0%" stopColor="#fbbf24" />
+                <stop offset="100%" stopColor="#d97706" />
               </linearGradient>
             </svg>
           </div>
@@ -425,7 +423,7 @@ function App() {
       <main className="main-content">
         
         {/* ==========================================================================
-           PAGE 1: HOME PAGE (JOURNAL DASHBOARD)
+           PAGE 1: HOME PAGE
            ========================================================================== */}
         {currentPage === 'home' && (
           <div className="glass-panel" style={{ animationDelay: '0.1s' }}>
@@ -434,30 +432,30 @@ function App() {
                 {isEditMode ? (
                   <input 
                     type="text" 
-                    value={customPages.home_title_raw?.title || "Journal de Fabrication Bijouterie"} 
+                    value={customPages.home_title_raw?.title || "Provence Fonderie — Registre & Archive"} 
                     onChange={(e) => handleUpdateCustomPage('home_title_raw', 'title', e.target.value)}
                     className="inline-input"
                     style={{ textAlign: 'center', fontSize: '2.5rem', fontWeight: 800 }}
                   />
                 ) : (
-                  customPages.home_title_raw?.title || "Journal de Fabrication Bijouterie"
+                  customPages.home_title_raw?.title || "Provence Fonderie — Registre & Archive"
                 )}
               </h1>
               <p className="hero-subtitle">
                 {isEditMode ? (
                   <textarea 
-                    value={customPages.home_subtitle_raw?.content || "Archive technique des modèles de bijoux réalisés. Consultez les fiches de montage, matériaux et photos de référence pour les reproduire fidèlement."} 
+                    value={customPages.home_subtitle_raw?.content || "Archive technique et visuelle de notre atelier de fonderie et de bijouterie. Retrouvez les modèles coulés pour les reproduire fidèlement."} 
                     onChange={(e) => handleUpdateCustomPage('home_subtitle_raw', 'content', e.target.value)}
                     className="form-textarea"
                     style={{ textAlign: 'center', background: 'transparent', border: '1px dashed var(--color-amber)', color: 'var(--text-secondary)' }}
                   />
                 ) : (
-                  customPages.home_subtitle_raw?.content || "Archive technique des modèles de bijoux réalisés. Consultez les fiches de montage, matériaux et photos de référence pour les reproduire fidèlement."
+                  customPages.home_subtitle_raw?.content || "Archive technique et visuelle de notre atelier de fonderie et de bijouterie. Retrouvez les modèles coulés pour les reproduire fidèlement."
                 )}
               </p>
               
               <button className="btn btn-primary" onClick={() => { setCurrentPage('clients'); setSelectedClientId(null); }}>
-                Accéder au Journal des Modèles
+                Consulter l'Archive des Modèles
               </button>
 
               <div className="stats-grid">
@@ -479,7 +477,7 @@ function App() {
         )}
 
         {/* ==========================================================================
-           PAGE 2: CLIENTS & MODELS FLOW
+           PAGE 2: CLIENTS & MODELS REGISTER
            ========================================================================== */}
         {currentPage === 'clients' && (
           <div>
@@ -488,12 +486,12 @@ function App() {
               <div className="glass-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                   <div>
-                    <h2>Registre des Clients & Boutiques</h2>
-                    <p>Sélectionnez un client ou une boutique pour afficher son catalogue de modèles archivés.</p>
+                    <h2>Registre des Commanditaires</h2>
+                    <p>Sélectionnez un client ou une boutique pour afficher son historique de créations.</p>
                   </div>
                   {isEditMode && (
                     <button className="btn btn-primary" onClick={() => setShowAddClientForm(!showAddClientForm)}>
-                      <Plus size={16} /> Ajouter une Boutique / Client
+                      <Plus size={16} /> Ajouter un Client / Boutique
                     </button>
                   )}
                 </div>
@@ -501,10 +499,10 @@ function App() {
                 {/* Form to add client */}
                 {isEditMode && showAddClientForm && (
                   <form onSubmit={handleAddClient} className="admin-card">
-                    <div className="admin-title"><Building2 size={18} /> Nouveau Destinataire</div>
+                    <div className="admin-title"><Building2 size={18} /> Nouveau Client</div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                       <div className="form-group">
-                        <label className="form-label">Nom de la boutique ou du client</label>
+                        <label className="form-label">Nom de la boutique ou du commanditaire</label>
                         <input 
                           type="text" 
                           placeholder="Ex: Boutique Élégance" 
@@ -515,10 +513,10 @@ function App() {
                         />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Type / Gamme</label>
+                        <label className="form-label">Gamme / Catégorie</label>
                         <input 
                           type="text" 
-                          placeholder="Ex: Bijouterie Fine" 
+                          placeholder="Ex: Haute Couture" 
                           value={newClientSector} 
                           onChange={(e) => setNewClientSector(e.target.value)}
                           className="form-input" 
@@ -527,7 +525,7 @@ function App() {
                     </div>
                     <div className="form-actions">
                       <button type="button" className="btn btn-secondary" onClick={() => setShowAddClientForm(false)}>Annuler</button>
-                      <button type="submit" className="btn btn-primary">Créer l'Entrée</button>
+                      <button type="submit" className="btn btn-primary">Créer</button>
                     </div>
                   </form>
                 )}
@@ -549,7 +547,7 @@ function App() {
                           <button 
                             className="btn-icon btn-icon-danger"
                             onClick={(e) => handleDeleteClient(client.id, e)}
-                            title="Supprimer la boutique"
+                            title="Supprimer"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -557,7 +555,7 @@ function App() {
                       )}
 
                       <div className="client-header">
-                        <div className={`client-avatar bg-gradient-to-br ${client.iconColor || 'from-amber-500 to-yellow-500'}`} style={{ background: 'linear-gradient(135deg, #d97706, #fbbf24)' }}>
+                        <div className="client-avatar" style={{ background: 'linear-gradient(135deg, #d97706, #fbbf24)', color: '#fff' }}>
                           {client.name.charAt(0)}
                         </div>
                         <div className="client-info">
@@ -621,7 +619,7 @@ function App() {
                 {/* Form to add new model */}
                 {isEditMode && showAddOrderForm && (
                   <form onSubmit={handleAddOrder} className="admin-card" style={{ marginBottom: '2rem' }}>
-                    <div className="admin-title"><Briefcase size={18} /> Archiver un Nouveau Modèle pour {activeClient?.name}</div>
+                    <div className="admin-title"><Briefcase size={18} /> Enregistrer un Nouveau Modèle pour {activeClient?.name}</div>
                     
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                       <div className="form-group">
@@ -636,20 +634,7 @@ function App() {
                         />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Matériaux utilisés (ex: Or, Argent, Cabochon, Perles)</label>
-                        <input 
-                          type="text" 
-                          placeholder="Ex: Or jaune 18k, Diamant poire 0.5ct" 
-                          value={newOrderBudget} 
-                          onChange={(e) => setNewOrderBudget(e.target.value)}
-                          className="form-input" 
-                        />
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-                      <div className="form-group">
-                        <label className="form-label">Date de Création</label>
+                        <label className="form-label">Date d'Archivage / Création</label>
                         <input 
                           type="date" 
                           value={newOrderDate} 
@@ -657,33 +642,13 @@ function App() {
                           className="form-input" 
                         />
                       </div>
-                      <div className="form-group">
-                        <label className="form-label">Temps de fabrication (ex: 3 heures)</label>
-                        <input 
-                          type="text" 
-                          placeholder="Ex: 5 heures" 
-                          value={newOrderManager} 
-                          onChange={(e) => setNewOrderManager(e.target.value)}
-                          className="form-input" 
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label className="form-label">Dimensions / Taille (ex: 42 cm, Taille 54)</label>
-                        <input 
-                          type="text" 
-                          placeholder="Ex: 42 cm" 
-                          value={newOrderAddress} 
-                          onChange={(e) => setNewOrderAddress(e.target.value)}
-                          className="form-input" 
-                        />
-                      </div>
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label">Consignes de montage & Notes techniques</label>
+                      <label className="form-label">Instructions de fabrication & Notes techniques</label>
                       <textarea 
-                        rows="4" 
-                        placeholder="Détaillez ici les étapes de soudure, d'assemblage ou de sertissage..." 
+                        rows="5" 
+                        placeholder="Spécifiez la technique de coulée, les métaux, le traitement thermique, ou le sertissage..." 
                         value={newOrderDescription} 
                         onChange={(e) => setNewOrderDescription(e.target.value)}
                         className="form-textarea"
@@ -710,7 +675,6 @@ function App() {
                         className="order-item"
                         onClick={() => {
                           setSelectedOrderId(order.id);
-                          setActiveImageIndex(0);
                         }}
                       >
                         <div className="order-main-info" style={{ flex: 1 }}>
@@ -723,20 +687,9 @@ function App() {
                                 className="inline-input"
                                 style={{ fontWeight: 600, fontSize: '1.05rem', width: '300px' }}
                               />
-                              <input 
-                                type="text" 
-                                value={order.budget} 
-                                onChange={(e) => handleUpdateOrder(order.id, 'budget', e.target.value)}
-                                className="inline-input"
-                                style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', width: '300px' }}
-                                placeholder="Matériaux"
-                              />
                             </div>
                           ) : (
-                            <>
-                              <h3>{order.title}</h3>
-                              <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>Matériaux : {order.budget}</span>
-                            </>
+                            <h3>{order.title}</h3>
                           )}
                         </div>
 
@@ -753,15 +706,15 @@ function App() {
                               <button 
                                 className="btn-icon btn-icon-danger"
                                 onClick={(e) => handleDeleteOrder(order.id, e)}
-                                title="Supprimer le modèle"
+                                title="Supprimer"
                               >
                                 <Trash2 size={14} />
                               </button>
                             </div>
                           ) : (
                             <>
-                              <span className="order-date">Date : {order.date}</span>
-                              <span style={{ color: 'var(--text-muted)' }}>Ouvrir →</span>
+                              <span className="order-date">Créé le {order.date}</span>
+                              <span style={{ color: 'var(--text-muted)' }}>Consulter →</span>
                             </>
                           )}
                         </div>
@@ -779,7 +732,7 @@ function App() {
                   <ArrowLeft size={16} /> Retour au catalogue de {activeClient?.name}
                 </span>
 
-                <div className="orders-header-card" style={{ marginBottom: '1.5rem' }}>
+                <div className="orders-header-card" style={{ marginBottom: '2rem' }}>
                   <div>
                     <h2>
                       {isEditMode ? (
@@ -794,277 +747,191 @@ function App() {
                         activeOrder.title
                       )}
                     </h2>
-                    <p style={{ margin: 0 }}>Référence Modèle : <strong>#{activeOrder.id}</strong></p>
+                    <p style={{ margin: 0 }}>Réf. Modèle : <strong>#{activeOrder.id}</strong></p>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Date d'archivage :</span>
+                    {isEditMode ? (
+                      <input 
+                        type="date" 
+                        value={activeOrder.date} 
+                        onChange={(e) => handleUpdateOrder(activeOrder.id, 'date', e.target.value)}
+                        className="inline-input"
+                        style={{ width: '130px' }}
+                      />
+                    ) : (
+                      <strong>{activeOrder.date}</strong>
+                    )}
                   </div>
                 </div>
 
-                <div className="order-detail-grid">
+                <div className="order-detail-grid" style={{ gridTemplateColumns: '1fr' }}>
                   
-                  {/* LEFT COLUMN: Gallery & Photos */}
-                  <div>
-                    <div className="gallery-container">
-                      {/* Image Form overlay */}
-                      {isEditMode && showAddImageForm && (
-                        <div className="gallery-add-overlay">
-                          <div className="gallery-add-box">
-                            <div className="admin-title" style={{ justifyContent: 'space-between' }}>
-                              <span><ImageIcon size={16} /> Ajouter une photo de référence</span>
-                              <button type="button" onClick={() => setShowAddImageForm(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#fff' }}>
-                                <X size={16} />
-                              </button>
-                            </div>
-                            
-                            {/* Stock Photo quick selectors */}
-                            <div style={{ marginBottom: '1rem' }}>
-                              <label className="form-label" style={{ marginBottom: '8px' }}>Sélection rapide d'image bijoux :</label>
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-                                {STOCK_IMAGES.map((img, idx) => (
-                                  <button
-                                    key={idx}
-                                    type="button"
-                                    onClick={() => {
-                                      setNewImageUrl(img.url);
-                                      setNewImageCaption(img.label);
-                                    }}
-                                    style={{
-                                      padding: '4px',
-                                      background: 'rgba(255,255,255,0.05)',
-                                      border: newImageUrl === img.url ? '2px solid var(--color-amber)' : '1px solid var(--border-glass)',
-                                      borderRadius: '4px',
-                                      cursor: 'pointer',
-                                      height: '45px',
-                                      overflow: 'hidden'
-                                    }}
-                                  >
-                                    <img src={img.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '2px' }} />
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-
-                            <form onSubmit={(e) => { e.preventDefault(); handleAddImage(); }}>
-                              <div className="form-group">
-                                <label className="form-label">Ou saisir une URL d'image personnalisée</label>
-                                <input 
-                                  type="url" 
-                                  placeholder="https://ex.com/bijou.jpg" 
-                                  value={newImageUrl} 
-                                  onChange={(e) => setNewImageUrl(e.target.value)}
-                                  className="form-input" 
-                                  required
-                                />
-                              </div>
-                              <div className="form-group">
-                                <label className="form-label">Légende / Note d'angle</label>
-                                <input 
-                                  type="text" 
-                                  placeholder="Ex: Détail du fermoir" 
-                                  value={newImageCaption} 
-                                  onChange={(e) => setNewImageCaption(e.target.value)}
-                                  className="form-input" 
-                                />
-                              </div>
-                              <div className="form-actions">
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowAddImageForm(false)}>Annuler</button>
-                                <button type="submit" className="btn btn-primary">Ajouter</button>
-                              </div>
-                            </form>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Edit controls for image */}
-                      {isEditMode && activeOrder.images && activeOrder.images.length > 0 && (
-                        <div className="gallery-image-actions">
-                          <button 
-                            className="btn-icon btn-icon-danger"
-                            onClick={() => handleDeleteImage(activeImageIndex)}
-                            title="Supprimer cette image"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Slides rendering */}
-                      {(!activeOrder.images || activeOrder.images.length === 0) ? (
-                        <div className="gallery-empty">
-                          <ImageIcon size={48} />
-                          <div>
-                            <h3>Aucune photo associée</h3>
-                            {isEditMode ? (
-                              <button className="btn btn-secondary" style={{ marginTop: '10px' }} onClick={() => setShowAddImageForm(true)}>
-                                <Plus size={14} /> Ajouter une photo
-                              </button>
-                            ) : (
-                              <p style={{ margin: 0 }}>Aucune illustration n'est disponible pour ce modèle actuellement.</p>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        activeOrder.images.map((img, index) => (
-                          <div key={index} className={`gallery-slide ${index === activeImageIndex ? 'active' : ''}`}>
-                            <img src={img.url} alt={img.caption} className="gallery-image" />
-                            <div className="gallery-caption-overlay">
-                              {isEditMode ? (
-                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                  <input 
-                                    type="text" 
-                                    value={img.caption} 
-                                    onChange={(e) => handleUpdateImageCaption(index, e.target.value)}
-                                    className="inline-input"
-                                    style={{ color: '#fff', borderBottom: '1px dashed #fff', padding: '2px' }}
-                                  />
-                                </div>
-                              ) : (
-                                <span className="gallery-caption-text">{img.caption}</span>
-                              )}
-                            </div>
-                          </div>
-                        ))
-                      )}
-
-                      {/* Navigation arrows */}
-                      {activeOrder.images && activeOrder.images.length > 1 && (
-                        <>
-                          <button 
-                            className="gallery-arrow left" 
-                            onClick={() => setActiveImageIndex(prev => (prev === 0 ? activeOrder.images.length - 1 : prev - 1))}
-                          >
-                            <ChevronLeft size={20} />
-                          </button>
-                          <button 
-                            className="gallery-arrow right" 
-                            onClick={() => setActiveImageIndex(prev => (prev === activeOrder.images.length - 1 ? 0 : prev + 1))}
-                          >
-                            <ChevronRight size={20} />
-                          </button>
-                        </>
-                      )}
-
-                      {/* Carousel Indicator Dots */}
-                      {activeOrder.images && activeOrder.images.length > 1 && (
-                        <div className="gallery-dots">
-                          {activeOrder.images.map((_, index) => (
-                            <span 
-                              key={index} 
-                              className={`gallery-dot ${index === activeImageIndex ? 'active' : ''}`}
-                              onClick={() => setActiveImageIndex(index)}
+                  {/* Gallery & Upload Panel */}
+                  <div className="glass-panel" style={{ padding: '1.5rem', background: 'rgba(11, 15, 25, 0.25)', marginBottom: '1.5rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h3 style={{ color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <ImageIcon size={18} /> Photos de Référence
+                      </h3>
+                      {isEditMode && (
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                          {/* Local file uploader */}
+                          <label className="btn btn-secondary" style={{ cursor: 'pointer', fontSize: '0.85rem', padding: '6px 12px' }}>
+                            <Plus size={14} style={{ marginRight: '4px', display: 'inline' }} /> Charger photo locale
+                            <input 
+                              type="file" 
+                              accept="image/*" 
+                              onChange={handleLocalImageUpload} 
+                              style={{ display: 'none' }} 
                             />
-                          ))}
+                          </label>
+                          <button className="btn btn-secondary" style={{ fontSize: '0.85rem', padding: '6px 12px' }} onClick={() => setShowAddImageForm(!showAddImageForm)}>
+                            <Plus size={14} /> URL Image
+                          </button>
                         </div>
                       )}
                     </div>
 
-                    {/* Image gallery quick management buttons (Edit Mode) */}
-                    {isEditMode && activeOrder.images && activeOrder.images.length > 0 && (
-                      <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
-                        <button className="btn btn-secondary" onClick={() => setShowAddImageForm(true)}>
-                          <Plus size={14} /> Ajouter une autre photo
-                        </button>
+                    {/* Image URL Form overlay */}
+                    {isEditMode && showAddImageForm && (
+                      <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
+                        <div className="admin-title" style={{ justifyContent: 'space-between' }}>
+                          <span>Ajouter une image par URL</span>
+                          <button type="button" onClick={() => setShowAddImageForm(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#fff' }}>
+                            <X size={16} />
+                          </button>
+                        </div>
+                        
+                        {/* Stock selector */}
+                        <div style={{ marginBottom: '1rem' }}>
+                          <label className="form-label" style={{ marginBottom: '8px' }}>Images pré-chargées :</label>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: '6px' }}>
+                            {STOCK_IMAGES.map((img, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => {
+                                  setNewImageUrl(img.url);
+                                  setNewImageCaption(img.label);
+                                }}
+                                style={{
+                                  padding: '2px',
+                                  background: 'rgba(255,255,255,0.05)',
+                                  border: newImageUrl === img.url ? '2px solid var(--color-amber)' : '1px solid var(--border-glass)',
+                                  borderRadius: '4px',
+                                  cursor: 'pointer',
+                                  height: '40px'
+                                }}
+                              >
+                                <img src={img.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '2px' }} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                          <div className="form-group">
+                            <label className="form-label">Lien / URL de l'image</label>
+                            <input 
+                              type="url" 
+                              placeholder="https://images.com/pic.jpg" 
+                              value={newImageUrl} 
+                              onChange={(e) => setNewImageUrl(e.target.value)}
+                              className="form-input"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Description rapide (caption)</label>
+                            <input 
+                              type="text" 
+                              placeholder="Ex: Face avant" 
+                              value={newImageCaption} 
+                              onChange={(e) => setNewImageCaption(e.target.value)}
+                              className="form-input"
+                            />
+                          </div>
+                        </div>
+                        <div className="form-actions">
+                          <button type="button" className="btn btn-secondary" onClick={() => setShowAddImageForm(false)}>Annuler</button>
+                          <button type="button" className="btn btn-primary" onClick={() => handleAddImage()}>Ajouter</button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Thumbnails grid representation */}
+                    {(!activeOrder.images || activeOrder.images.length === 0) ? (
+                      <div style={{ textAlign: 'center', padding: '2.5rem 0', color: 'var(--text-muted)', border: '1px dashed var(--border-glass)', borderRadius: 'var(--radius-sm)' }}>
+                        <ImageIcon size={32} style={{ marginBottom: '8px', opacity: 0.5 }} />
+                        <p style={{ fontSize: '0.9rem', margin: 0 }}>Aucune photo enregistrée pour ce modèle.</p>
+                      </div>
+                    ) : (
+                      <div className="thumbnails-grid">
+                        {activeOrder.images.map((img, index) => (
+                          <div key={index} className="thumbnail-wrapper" onClick={() => setLightboxImage(img)}>
+                            <img src={img.url} alt={img.caption} className="thumbnail-img" />
+                            
+                            {isEditMode ? (
+                              <button 
+                                className="thumbnail-delete-btn" 
+                                onClick={(e) => { e.stopPropagation(); handleDeleteImage(index); }}
+                                title="Supprimer la photo"
+                              >
+                                <X size={12} />
+                              </button>
+                            ) : null}
+
+                            {/* Caption overlay on hover */}
+                            <div style={{
+                              position: 'absolute',
+                              bottom: 0,
+                              left: 0,
+                              right: 0,
+                              background: 'rgba(0,0,0,0.7)',
+                              color: '#fff',
+                              fontSize: '0.75rem',
+                              padding: '4px',
+                              textAlign: 'center',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap'
+                            }}>
+                              {isEditMode ? (
+                                <input 
+                                  type="text" 
+                                  value={img.caption} 
+                                  onChange={(e) => handleUpdateImageCaption(index, e.target.value)}
+                                  onClick={e => e.stopPropagation()}
+                                  className="inline-input"
+                                  style={{ color: '#fff', borderBottom: '1px dashed #fff', fontSize: '0.7rem', padding: 0 }}
+                                />
+                              ) : (
+                                img.caption
+                              )}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
 
-                  {/* RIGHT COLUMN: Specifications & Description */}
-                  <div className="specs-panel">
-                    <div className="glass-panel" style={{ padding: '1.5rem', background: 'rgba(11, 15, 25, 0.4)' }}>
-                      <h3 style={{ marginBottom: '1.2rem', borderBottom: '1px solid var(--border-glass)', paddingBottom: '0.6rem', color: '#fbbf24' }}>
-                        Fiche Technique Bijou
-                      </h3>
-
-                      <div className="spec-item" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
-                        <span className="spec-label">
-                          <Scissors size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Métaux & Gemmes
-                        </span>
-                        <span className="spec-val" style={{ width: '100%', textAlign: 'left', fontWeight: 'bold' }}>
-                          {isEditMode ? (
-                            <input 
-                              type="text" 
-                              value={activeOrder.budget} 
-                              onChange={(e) => handleUpdateOrder(activeOrder.id, 'budget', e.target.value)}
-                              className="inline-input"
-                            />
-                          ) : (
-                            activeOrder.budget
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="spec-item">
-                        <span className="spec-label">
-                          <Calendar size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Date d'archivage
-                        </span>
-                        <span className="spec-val">
-                          {isEditMode ? (
-                            <input 
-                              type="date" 
-                              value={activeOrder.date} 
-                              onChange={(e) => handleUpdateOrder(activeOrder.id, 'date', e.target.value)}
-                              className="inline-input"
-                              style={{ width: '130px', textAlign: 'right' }}
-                            />
-                          ) : (
-                            activeOrder.date
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="spec-item">
-                        <span className="spec-label">
-                          <User size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Temps de fabrication
-                        </span>
-                        <span className="spec-val">
-                          {isEditMode ? (
-                            <input 
-                              type="text" 
-                              value={activeOrder.manager} 
-                              onChange={(e) => handleUpdateOrder(activeOrder.id, 'manager', e.target.value)}
-                              className="inline-input"
-                              style={{ width: '150px', textAlign: 'right' }}
-                            />
-                          ) : (
-                            activeOrder.manager
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="spec-item" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
-                        <span className="spec-label">
-                          <MapPin size={14} style={{ marginRight: '4px', verticalAlign: 'middle', display: 'inline' }} /> Taille & Dimensions
-                        </span>
-                        <span className="spec-val" style={{ width: '100%', textAlign: 'left' }}>
-                          {isEditMode ? (
-                            <input 
-                              type="text" 
-                              value={activeOrder.address} 
-                              onChange={(e) => handleUpdateOrder(activeOrder.id, 'address', e.target.value)}
-                              className="inline-input"
-                            />
-                          ) : (
-                            activeOrder.address
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Description / Fabrication steps section */}
-                    <div className="glass-panel" style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                      <h3 style={{ marginBottom: '1rem', color: '#fbbf24' }}>Instructions de Montage & Notes Techniques</h3>
-                      {isEditMode ? (
-                        <textarea 
-                          rows="8" 
-                          value={activeOrder.description} 
-                          onChange={(e) => handleUpdateOrder(activeOrder.id, 'description', e.target.value)}
-                          className="form-textarea"
-                          style={{ flex: 1 }}
-                        />
-                      ) : (
-                        <p style={{ margin: 0, whiteSpace: 'pre-line', flex: 1, fontSize: '0.95rem' }}>
-                          {activeOrder.description}
-                        </p>
-                      )}
-                    </div>
+                  {/* Fabrication Instructions & Technical notes */}
+                  <div className="glass-panel" style={{ padding: '2rem', display: 'flex', flexDirection: 'column' }}>
+                    <h3 style={{ marginBottom: '1.2rem', color: '#fbbf24', borderBottom: '1px solid var(--border-glass)', paddingBottom: '0.6rem' }}>
+                      Instructions de Montage & Notes Techniques
+                    </h3>
+                    {isEditMode ? (
+                      <textarea 
+                        rows="12" 
+                        value={activeOrder.description} 
+                        onChange={(e) => handleUpdateOrder(activeOrder.id, 'description', e.target.value)}
+                        className="form-textarea"
+                        style={{ flex: 1, fontFamily: 'inherit', fontSize: '0.95rem' }}
+                      />
+                    ) : (
+                      <p style={{ margin: 0, whiteSpace: 'pre-line', flex: 1, fontSize: '1rem', color: 'var(--text-secondary)' }}>
+                        {activeOrder.description}
+                      </p>
+                    )}
                   </div>
 
                 </div>
@@ -1115,6 +982,21 @@ function App() {
         )}
 
       </main>
+
+      {/* LIGHTBOX MODAL OVERLAY */}
+      {lightboxImage && (
+        <div className="lightbox-overlay" onClick={() => setLightboxImage(null)}>
+          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <button className="lightbox-close" onClick={() => setLightboxImage(null)}>
+              <X size={20} /> Fermer
+            </button>
+            <img src={lightboxImage.url} alt={lightboxImage.caption} className="lightbox-img" />
+            {lightboxImage.caption && (
+              <div className="lightbox-caption">{lightboxImage.caption}</div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Floating Action Button (FAB) for Edit Mode Toggle */}
       <button 
